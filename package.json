@@ -1,18 +1,25 @@
 {
-  "name": "campus-lost-and-found",
+  "name": "sturdy-spork",
   "version": "1.0.0",
   "description": "University project built using HTML, CSS, JavaScript, Node.js, Express, and SQLite.",
-  "main": "server.js",
+  "main": "index.js",
   "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
     "dev": "node --watch server.js"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/saifaldeenislamsami1/campus-lost-and-found.git"
+    "url": "git+https://github.com/abdallataha0557/sturdy-spork.git"
   },
-  "license": "UNLICENSED",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
   "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/abdallataha0557/sturdy-spork/issues"
+  },
+  "homepage": "https://github.com/abdallataha0557/sturdy-spork#readme",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
