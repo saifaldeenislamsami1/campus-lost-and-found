@@ -1,3 +1,124 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Dashboard</title><style>
-*{box-sizing:border-box}body{font:16px Arial;background:#f4f5fb;color:#14213d;margin:0}.nav{background:#101f40;color:white;padding:18px 5vw;display:flex;justify-content:space-between;align-items:center}.wrap{max-width:1000px;margin:35px auto;padding:0 20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}.card{background:white;border-radius:12px;padding:18px;border-left:4px solid #e8a72b}.badge{font-size:12px;padding:4px 8px;background:#e8eefb;border-radius:20px;margin-right:6px}.meta{color:#6b7280;font-size:13px}button{padding:9px 13px;border:0;border-radius:7px;background:#14213d;color:white;cursor:pointer}#message{margin:15px 0}</style></head><body><header class="nav"><strong>📍 Campus Lost & Found · Admin</strong><button id="logout">Log out</button></header><main class="wrap"><h1>Manage reports</h1><p id="message" role="status"></p><div id="items" class="grid">Loading…</div></main><script>
-const box=document.getElementById("items"),message=document.getElementById("message");async function check(){try{const r=await fetch("/api/auth/me");const d=await r.json();if(!d.loggedIn){location.href="/login.html";return false}return true}catch(e){location.href="/login.html";return false}}async function load(){try{const r=await fetch("/api/items");const d=await r.json();render(d.items||[])}catch(e){box.textContent="Could not load reports."}}function render(items){box.replaceChildren();if(!items.length){box.textContent="No reports yet.";return}items.forEach(item=>{const card=document.createElement("article");card.className="card";const badges=document.createElement("p");[item.report_type,item.status].forEach(v=>{const s=document.createElement("span");s.className="badge";s.textContent=v;badges.append(s)});const title=document.createElement("h3");title.textContent=item.item_name;const desc=document.createElement("p");desc.textContent=item.description;const meta=document.createElement("p");meta.className="meta";meta.textContent=item.location+" · "+item.report_date;const btn=document.createElement("button"),next=item.status==="Active"?"Returned":"Active";btn.textContent="Mark as "+next;btn.addEventListener("click",()=>update(item.id,next));card.append(badges,title,desc,meta,btn);box.append(card)})}async function update(id,status){try{const r=await fetch("/api/items/"+id+"/status",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status})});if(r.status===401){location.href="/login.html";return}const d=await r.json();message.textContent=d.message;load()}catch(e){message.textContent="Could not reach the server."}}document.getElementById("logout").addEventListener("click",async()=>{await fetch("/api/auth/logout",{method:"POST"});location.href="/login.html"});check().then(ok=>{if(ok)load()});</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 30px auto; padding: 0 16px; }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    .card.returned { opacity: 0.6; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; color: #fff; margin-right: 6px; }
+    .Lost { background: #d9534f; }
+    .Found { background: #2e8b57; }
+    .Returned { background: #666; }
+    .Active { background: #337ab7; }
+    .meta { color: #666; font-size: 14px; margin: 6px 0 10px; }
+    button { padding: 8px 14px; cursor: pointer; }
+    #message { margin-bottom: 12px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>Admin Dashboard</h1>
+    <button id="logout">Log out</button>
+  </div>
+
+  <div id="message"></div>
+  <div id="items"></div>
+
+  <script>
+    async function checkLogin() {
+      const res = await fetch("/api/auth/me");
+      const data = await res.json();
+      if (!data.loggedIn) {
+        window.location.href = "/login.html";
+        return false;
+      }
+      return true;
+    }
+
+    async function loadItems() {
+      const container = document.getElementById("items");
+      try {
+        const res = await fetch("/api/items");
+        const data = await res.json();
+        render(data.items);
+      } catch (err) {
+        container.textContent = "Could not load reports.";
+      }
+    }
+
+    function render(items) {
+      const container = document.getElementById("items");
+      container.innerHTML = "";
+
+      if (items.length === 0) {
+        container.textContent = "No reports yet.";
+        return;
+      }
+
+      items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card" + (item.status === "Returned" ? " returned" : "");
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "badge " + item.report_type;
+        typeBadge.textContent = item.report_type;
+
+        const statusBadge = document.createElement("span");
+        statusBadge.className = "badge " + item.status;
+        statusBadge.textContent = item.status;
+
+        const title = document.createElement("h3");
+        title.textContent = item.item_name;
+
+        const desc = document.createElement("p");
+        desc.textContent = item.description;
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = item.location + " • " + item.report_date;
+
+        const btn = document.createElement("button");
+        const newStatus = item.status === "Active" ? "Returned" : "Active";
+        btn.textContent = "Mark as " + newStatus;
+        btn.addEventListener("click", () => updateStatus(item.id, newStatus));
+
+        card.append(typeBadge, statusBadge, title, desc, meta, btn);
+        container.appendChild(card);
+      });
+    }
+
+    async function updateStatus(id, status) {
+      const message = document.getElementById("message");
+      try {
+        const res = await fetch("/api/items/" + id + "/status", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status })
+        });
+
+        if (res.status === 401) {
+          window.location.href = "/login.html";
+          return;
+        }
+
+        const data = await res.json();
+        message.textContent = data.message;
+        loadItems();
+      } catch (err) {
+        message.textContent = "Could not reach the server.";
+      }
+    }
+
+    document.getElementById("logout").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/login.html";
+    });
+
+    checkLogin().then(ok => { if (ok) loadItems(); });
+  </script>
+</body>
+</html>

@@ -9,12 +9,14 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
 app.use(session({
     secret: process.env.SESSION_SECRET || "dev-only-secret-change-me",
     resave: false,
     saveUninitialized: false,
     cookie: { httpOnly: true, maxAge: 1000 * 60 * 60 }
 }));
+
 app.use("/api/auth", authRouter);
 app.use("/api/items", itemsRouter);
 app.use(express.static(path.join(__dirname, "public")));
@@ -26,4 +28,7 @@ app.get("/api/health", (req, res) => {
         database: db.open ? "Connected" : "Disconnected"
     });
 });
-app.listen(PORT, "0.0.0.0", () => console.log(`Server running on port ${PORT}`));
+
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
+});

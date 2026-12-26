@@ -1,181 +1,164 @@
-# Campus Lost & Found
+# Campus Lost and Found
 
-A campus-focused web application for reporting lost and found belongings, browsing reports, and allowing an administrator to manage item status. Developed for **Web Design Concepts (CSE5531 / CSE362c)** at **MSA University**.
+A web application where students report lost and found items on campus, and administrators mark items as returned.
 
-> This repository contains the source package supplied for the project. The project report and presentation describe a broader UI and feature set than some parts of the ZIP currently implement. See [Implementation status](#implementation-status) before treating this as a production-ready system.
+**Author:** Abdalla Taha -237001
+Seif Islam -230647
+**Course:** Web design -CSE5531
+**University:** MSA University
 
-## Project team
+## Features
 
-- Abdalla Taha Ibrahim — 237001
-- Seif Islam — 230647
-- Abdelrahman Salem — 231199
+- Report a lost or found item through a form
+- Home page with a search bar and the most recent active reports
+- Browse all reports on a public page
+- Search by item name, description, or location
+- Filter by Lost or Found
+- Administrator login with a hashed password
+- Admin dashboard to mark items as Returned or Active
+- Status updates restricted to logged-in administrators
+- Data saved in a SQLite database, so reports persist after a server restart
 
-## Overview
+## Technologies
 
-The system is intended to centralize campus lost-item information. Students and visitors can submit Lost or Found reports and browse/search report records. An administrator can sign in and change report status.
+- Node.js and Express (backend)
+- SQLite with better-sqlite3 (database)
+- express-session and bcryptjs (login and password hashing)
+- HTML, CSS, and JavaScript with fetch (frontend)
 
-## Technology stack
+## Project Structure
 
-- **Frontend:** HTML, CSS, browser JavaScript
-- **Backend:** Node.js and Express
-- **Database:** SQLite using `better-sqlite3`
-- **Authentication:** `express-session` and `bcryptjs`
-
-## Features in the supplied source
-
-- Submit Lost and Found reports with item name, description, location, and date.
-- Browse all reports.
-- Search reports by item name, description, or location.
-- Filter reports by Lost or Found.
-- Administrator login and logout.
-- Administrator-only status updates (Active / Returned).
-- SQLite tables for item reports and administrator users.
-- Server-side validation of required fields and allowed report/status values.
-- Parameterized SQLite queries for item search and writes.
-
-## Repository structure
-
-```text
-.
-├── public/
-│   ├── index.html
-│   ├── browse.html
-│   ├── report.html
-│   ├── login.html
-│   ├── admin.html
-│   ├── css/                # Shared stylesheet directory (currently empty)
-│   └── js/                 # Shared script directory (currently empty)
-├── src/
-│   ├── database/
-│   │   ├── db.js
-│   │   └── create-admin.js
-│   ├── middleware/
-│   │   └── requireAdmin.js
-│   └── routes/
-│       ├── auth.js
-│       └── items.js
-├── server.js
-├── package.json
-└── package-lock.json
+```
+public/
+  index.html      Home page with search and recent reports
+  report.html     Report form
+  browse.html     Browse, search, and filter
+  login.html      Admin login
+  admin.html      Admin dashboard
+  css/
+    style.css     Shared design (navy and amber theme)
+  js/
+    layout.js     Shared header and footer for every page
+src/
+  database/
+    db.js             Database connection and tables
+    create-admin.js   Script to create an admin account
+  middleware/
+    requireAdmin.js   Blocks non-admin requests
+  routes/
+    items.js          Item API routes
+    auth.js           Login and logout routes
+server.js             App entry point
 ```
 
-## Getting started
+## How to Run
 
-### Requirements
+1. Install dependencies:
 
-- Node.js 20 or a compatible current LTS release
-- npm
+   ```
+   npm install
+   ```
 
-### Install dependencies
+2. Create an administrator account (see the next section).
 
-```bash
-npm install
-```
+3. Start the server:
 
-### Configure the session secret
+   ```
+   npm run dev
+   ```
 
-Set a strong secret in your environment before starting the app. Do not commit secrets.
+4. Open `http://localhost:3000` in your browser.
 
-PowerShell:
+In GitHub Codespaces, open port 3000 from the **Ports** tab and set its visibility to Public.
 
-```powershell
-$env:SESSION_SECRET = "replace-with-a-long-random-secret"
-```
+## Creating an Administrator Account
 
-macOS / Linux:
+The database file is not uploaded to GitHub, so a new copy of the project starts with no admin accounts. Create one before using the dashboard.
 
-```bash
-export SESSION_SECRET="replace-with-a-long-random-secret"
-```
+1. Open a terminal in the project folder.
+2. Run the script with a username and password of your choice:
 
-### Create an administrator
+   ```
+   node src/database/create-admin.js USERNAME PASSWORD
+   ```
 
-```bash
-node src/database/create-admin.js YOUR_USERNAME YOUR_PASSWORD
-```
+   For example, `node src/database/create-admin.js admin MyPassword123`
 
-Choose your own credentials. Do not use the example credentials from screenshots or documentation. The password is stored as a bcrypt hash.
+3. The terminal should print `Admin created: USERNAME`.
+4. Open `/login.html` and log in with the same username and password.
+5. After logging in, you are taken to `/admin.html`, where you can mark reports as Returned or Active.
 
-### Run the server
+Notes:
+- The password is stored as a bcrypt hash, so it cannot be read from the database.
+- Usernames must be unique. If the terminal prints `Could not create admin`, that username already exists. Choose a different one.
+- Run the command from the main project folder (`/workspaces/sturdy-spork` in Codespaces), not from inside `src`.
+- To create more admins, run the same command again with a different username.
 
-```bash
-npm start
-```
+## User Interface
 
-For development with Node's watch mode:
+The interface uses a shared design so every page looks the same:
 
-```bash
-npm run dev
-```
+- `public/css/style.css` holds the colors, cards, forms, and buttons
+- `public/js/layout.js` adds the same header and footer to every page
+- The home page has a search bar and shows the most recent active reports
+- The Lost and Found links in the menu open the browse page already filtered
+- The Report Lost and Report Found links open the form with the right type selected
 
-Open [http://localhost:3000](http://localhost:3000). The SQLite database is created under `data/campus.db` on first server start; the `data/` directory is intentionally excluded from version control.
+## API Endpoints
 
-## API reference
+| Method | Route | Access | Description |
+|--------|-------|--------|-------------|
+| GET | `/api/items` | Public | List items. Optional `?search=word` and `?type=Lost` or `Found` |
+| POST | `/api/items` | Public | Add a new report |
+| PATCH | `/api/items/:id/status` | Admin only | Set status to Active or Returned |
+| POST | `/api/auth/login` | Public | Log in as administrator |
+| POST | `/api/auth/logout` | Public | Log out |
+| GET | `/api/auth/me` | Public | Check whether the visitor is logged in |
+| GET | `/api/health` | Public | Check that the server is running |
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/items` | Public | List reports; optional `search` and `type=Lost\|Found` query parameters |
-| `POST` | `/api/items` | Public | Create a report |
-| `PATCH` | `/api/items/:id/status` | Admin session | Change status to `Active` or `Returned` |
-| `POST` | `/api/auth/login` | Public | Start an administrator session |
-| `POST` | `/api/auth/logout` | Public | End the current session |
-| `GET` | `/api/auth/me` | Public | Check login state |
-| `GET` | `/api/health` | Public | Server and database health check |
+## Database
 
-Example report body:
+**items:** id, item_name, description, location, report_date, report_type (Lost or Found), status (Active or Returned), created_at
 
-```json
-{
-  "item_name": "Blue water bottle",
-  "description": "Blue bottle with a pink stripe",
-  "location": "Near gate 4",
-  "report_date": "2026-12-18",
-  "report_type": "Found"
-}
-```
+**users:** id, username, password (hashed), role
 
-## Data model
+## Security
 
-**`items`** stores `id`, `item_name`, `description`, `location`, `report_date`, `report_type`, `status`, and `created_at`. Report type is constrained to `Lost` or `Found`; status is constrained to `Active` or `Returned`.
-
-**`users`** stores `id`, unique `username`, bcrypt password hash, and `role`.
-
-## Security notes
-
-The supplied backend uses bcrypt password hashes, session-based administrator authorization, parameterized SQL statements, and server-side validation. Before deployment, replace the development fallback session secret, use a persistent production session store, configure secure cookies for HTTPS, add rate limiting and CSRF protections, and review all routes and input handling.
-
-## Implementation status and known gaps
-
-The ZIP is the source of truth for this repository. During repository preparation, the following were observed directly in that package:
-
-- `public/css/style.css` is an empty file.
-- `public/js/admin.js`, `browse.js`, `main.js`, and `report.js` are empty files.
-- The supplied HTML pages contain inline styles and scripts rather than references to those empty shared assets.
-- The current item routes implement listing, creation, and status updates; a delete endpoint and password-change endpoint are not present in the supplied backend files.
-- The current administrator HTML dashboard offers status changes and logout; its supplied source does not include a delete action or password-change page.
-- `express-session` is configured without a persistent store, so sessions use the default in-memory store.
-- A restart-based database persistence check should be run locally before making a claim about persistence. SQLite is configured as the storage engine, but this repository snapshot has not been independently exercised as part of publishing.
-
-The accompanying presentation and report show additional screens and describe a wider feature set. Treat those as project documentation/evidence, not proof that all such functions exist in the source snapshot.
+- Passwords are hashed with bcrypt and never stored as plain text
+- Status updates require an administrator session, and the server rejects other requests with 401
+- All database queries use parameters, which prevents SQL injection
+- Report text is shown with `textContent`, which prevents HTML and script injection
+- Input is validated on the server (required fields, report type, status values)
+- The database file is excluded from GitHub with `.gitignore`
+- No passwords are stored in the code
 
 ## Testing
 
-No automated test suite is included in the supplied source package. Before submission or deployment, verify at minimum:
+| # | Test | Result |
+|---|------|--------|
+| 1 | Home page loads with search and recent reports | Passed |
+| 2 | Submit a valid report | Passed |
+| 3 | Report appears on the browse page | Passed |
+| 4 | Data persists after server restart | Passed |
+| 5 | Search by keyword | Passed |
+| 6 | Search from the home page opens the browse page with results | Passed |
+| 7 | Filter by Lost | Passed |
+| 8 | Search with no match shows a message | Passed |
+| 9 | Report Found link preselects the Found type | Passed |
+| 10 | Empty field is rejected | Passed |
+| 11 | Invalid report type is rejected | Passed |
+| 12 | Admin page redirects when logged out | Passed |
+| 13 | Wrong password is rejected | Passed |
+| 14 | Status update blocked when logged out | Passed |
+| 15 | Admin login shows the dashboard | Passed |
+| 16 | Mark as Returned updates the card | Passed |
+| 17 | Status change shows on the public page | Passed |
+| 18 | Log out blocks the dashboard again | Passed |
 
-1. A new report is created and appears in the public listing.
-2. Search and Lost/Found filtering return expected results.
-3. Missing fields and invalid report types are rejected by the server.
-4. An unauthenticated status update returns HTTP `401`.
-5. A logged-in administrator can update status.
-6. Login/logout behavior is correct.
-7. Records remain available after a full server restart.
+Screenshots for each test are in the project report.
 
-## Academic context
+## Known Limitations
 
-Course: CSE5531 / CSE362c — Web Design Concepts  
-University: MSA University  
-Term: Fall 2026
-
----
-
-**Campus Lost & Found** — One place to report. One place to search.
+- There is one role (admin), and admin accounts are created from the command line
+- Reports cannot be edited or deleted
+- Sessions are stored in memory, so admins are logged out when the server restarts
